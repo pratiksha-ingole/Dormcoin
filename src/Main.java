@@ -18,6 +18,8 @@ public class Main {
             System.out.println("Could not load saved data: " + e.getMessage());
         }
 
+        financeSystem.ensureDefaultAdmin();
+
         SwingUtilities.invokeLater(() -> {
             LoginFrame loginFrame = new LoginFrame(financeSystem, fileManager);
             loginFrame.setVisible(true);
