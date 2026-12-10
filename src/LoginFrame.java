@@ -205,8 +205,15 @@ public class LoginFrame extends JFrame {
             User user = financeSystem.login(
                     usernameField.getText(), new String(passwordField.getPassword()));
             this.dispose();  // close the login window
-            MainFrame mainFrame = new MainFrame(financeSystem, fileManager);
-            mainFrame.setVisible(true);
+            // role-based switch: admins get the dedicated Admin Dashboard,
+            // everyone else gets the normal student MainFrame
+            if ("ADMIN".equalsIgnoreCase(user.getRole())) {
+                AdminFrame adminFrame = new AdminFrame(financeSystem, fileManager);
+                adminFrame.setVisible(true);
+            } else {
+                MainFrame mainFrame = new MainFrame(financeSystem, fileManager);
+                mainFrame.setVisible(true);
+            }
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, e.getMessage(),
                     "Login failed", JOptionPane.ERROR_MESSAGE);
