@@ -328,8 +328,18 @@ public class AdvisorPanel extends JPanel {
 
     // ---- small UI helpers ----
 
+    // Appends this exchange to the conversation so the full chat history
+    // accumulates in the text area for the whole session (nothing is
+    // overwritten; the "thinking..." status line is stripped first).
     private void appendExchange(String question, String answer) {
-        output.setText("You: " + question + "\n\nDormCoin AI: " + answer);
+        String existing = output.getText();
+        String busyLine = "\n\nDormCoin AI is thinking...";
+        if (existing.endsWith(busyLine)) {
+            existing = existing.substring(0, existing.length() - busyLine.length());
+        }
+        String separator = existing.trim().isEmpty() ? "" : "\n\n--------\n\n";
+        output.setText(existing + separator
+                + "You: " + question + "\n\nDormCoin AI: " + answer);
     }
 
     private void setBusy(boolean busy, String message) {
