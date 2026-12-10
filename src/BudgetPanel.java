@@ -19,6 +19,10 @@ public class BudgetPanel extends JPanel {
 
     private Runnable dashboardListener;
 
+    // dedicated stack that hosts the transient banner above the form card;
+    // declared here and built in the constructor before any banner shows
+    private JPanel northStack;
+
     public BudgetPanel(FinanceSystem system) {
         this(system, null);
     }
@@ -26,9 +30,15 @@ public class BudgetPanel extends JPanel {
     public BudgetPanel(FinanceSystem system, Runnable dashboardListener) {
         this.system = system;
         this.dashboardListener = dashboardListener;
+        // northStack holds [bannerLayer | form card] in an inner BorderLayout
+        // so the banner NEVER competes with the form card for the panel's
+        // own NORTH region (fixes the layout collision after saving)
         setLayout(new BorderLayout());
         setBackground(Theme.CREAM);
         setMinimumSize(new Dimension(640, 520));   // roomy, never clips
+        northStack = new JPanel(new BorderLayout());
+        northStack.setOpaque(false);
+        northStack.setName("northStack");
 
         // ----- form card -----
         JPanel card = Theme.card();
@@ -77,7 +87,8 @@ public class BudgetPanel extends JPanel {
         JButton save = Theme.actionPill("Set Budget");
         card.add(save, gbc);
 
-        add(card, BorderLayout.NORTH);
+        northStack.add(card, BorderLayout.CENTER);
+        add(northStack, BorderLayout.NORTH);
 
         // ----- live progress section: one row per saved budget -----
         barsPanel = new JPanel();
@@ -107,10 +118,15 @@ public class BudgetPanel extends JPanel {
 
     private void showSavedBanner(String text) {
         SwingUtilities.invokeLater(() -> {
+            if (northStack == null) return;   // panel not fully built yet
             if (bannerLayer == null) {
                 bannerLayer = new JPanel(new BorderLayout());
                 bannerLayer.setOpaque(false);
-                add(bannerLayer, BorderLayout.NORTH);
+                bannerLayer.setName("bannerLayer");
+                // banner sits INSIDE northStack, above the form card -
+                // the panel's own NORTH region stays owned by northStack,
+                // so the form card can never be evicted by a save
+                northStack.add(bannerLayer, BorderLayout.NORTH);
             }
             bannerLayer.removeAll();
             JLabel banner = new JLabel("\u2713  " + text);
@@ -120,12 +136,16 @@ public class BudgetPanel extends JPanel {
             banner.setBackground(Theme.MINT);
             banner.setBorder(new EmptyBorder(8, 14, 8, 14));
             bannerLayer.add(banner, BorderLayout.CENTER);
+            bannerLayer.revalidate();
+            bannerLayer.repaint();
             revalidate();
             repaint();
             new Thread(() -> {
                 try { Thread.sleep(3000); } catch (InterruptedException ignored) {}
                 SwingUtilities.invokeLater(() -> {
                     bannerLayer.removeAll();
+                    bannerLayer.revalidate();
+                    bannerLayer.repaint();
                     revalidate();
                     repaint();
                 });
@@ -176,6 +196,10 @@ public class BudgetPanel extends JPanel {
         }
         barsPanel.revalidate();
         barsPanel.repaint();
+        // revalidate upward so the enclosing scroll pane/dialog relayouts
+        // in the same frame - not just the inner bars container
+        revalidate();
+        repaint();
     }
 
     // One budget row: category + badge, RM text, progress bar.
